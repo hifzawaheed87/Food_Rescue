@@ -1,0 +1,41 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="fr-container">
+    <div class="fr-auth-wrapper">
+        <div class="fr-badge fr-badge-emerald" style="margin-bottom:10px;">Gmail 6-Digit OTP Verification</div>
+        <h1 class="fr-heading-md">Sign In to FoodRescue</h1>
+        <p class="fr-text-muted" style="font-size:0.9rem;margin-top:4px;">
+            Enter your email and password. We will send a 6-digit OTP to your Gmail inbox before opening your dashboard.
+        </p>
+
+        <form asp-action="Login" method="post" style="margin-top:20px;display:flex;flex-direction:column;gap:14px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div class="fr-form-group">
+                <label asp-for="Email" class="fr-label"></label>
+                <input asp-for="Email" class="fr-input" placeholder="you@gmail.com" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="Password" class="fr-label"></label>
+                <input asp-for="Password" class="fr-input" placeholder="••••••••" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+
+            <button type="submit" class="fr-btn fr-btn-primary fr-btn-lg" style="width:100%;margin-top:6px;">
+                Continue to Email OTP &rarr;
+            </button>
+        </form>
+
+        <p class="fr-text-muted" style="text-align:center;font-size:0.88rem;margin-top:18px;">
+            Don&rsquo;t have an account?
+            <a asp-action="Register" class="fr-text-emerald" style="font-weight:700;">Create an account</a>
+        </p>
+    </div>
+</div>

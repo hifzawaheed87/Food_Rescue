@@ -1,0 +1,246 @@
+@model HomeIndexViewModel
+@using FoodRescue.Models
+@{
+    ViewData["Title"] = "Reserve Surplus Food & Pick Up In-Store";
+}
+
+<section class="fr-hero">
+    <div class="fr-container fr-hero-grid">
+        <div>
+            <div class="fr-hero-eyebrow">
+                <span>Fresh Surplus &bull; Discounted End-of-Day Batches &bull; Cash on Pickup</span>
+            </div>
+            <h1 class="fr-heading-xl">
+                Rescue Fresh End-of-Day Food at <span class="fr-text-emerald">Local Prices</span>
+            </h1>
+            <p class="fr-hero-subtitle">
+                Reserve surplus bakery boxes, freshly prepared meals, and groceries online from verified neighborhood kitchens. Show your 4-digit Pickup OTP and pay cash at the shop counter.
+            </p>
+            <div class="fr-hero-ctas">
+                <a href="#marketplace" class="fr-btn fr-btn-primary fr-btn-lg">Browse Available Food</a>
+                <a asp-controller="Account" asp-action="Register" asp-route-role="Shopkeeper" class="fr-btn fr-btn-secondary fr-btn-lg">
+                    Partner Your Shop
+                </a>
+            </div>
+
+            <div class="fr-hero-trust">
+                <div class="fr-trust-item">
+                    <span class="fr-trust-value">@Model.PartnerShopCount</span>
+                    <span class="fr-trust-label">Verified Partner Shops</span>
+                </div>
+                <div class="fr-trust-item">
+                    <span class="fr-trust-value">@Model.TotalMealsRescued</span>
+                    <span class="fr-trust-label">Meals Rescued</span>
+                </div>
+                <div class="fr-trust-item">
+                    <span class="fr-trust-value">Cash Only</span>
+                    <span class="fr-trust-label">Pay at Shop Counter</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="fr-hero-showcase">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <span class="fr-badge fr-badge-emerald">In-Store Cash Pickup</span>
+                <span class="fr-badge fr-badge-amber">OTP Verified</span>
+            </div>
+            <h2 class="fr-heading-md">How Every Pickup Works</h2>
+            <p class="fr-text-muted" style="font-size:0.9rem;margin-top:6px;">
+                Reserve directly from real-time shop inventory. Once confirmed, your 4-digit Pickup OTP locks your portion until the pickup deadline.
+            </p>
+            <div class="fr-hero-otp-pill">
+                <div>
+                    <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:var(--fr-emerald-dark);">4-Digit Pickup OTP</div>
+                    <div style="font-size:0.84rem;color:var(--fr-text-secondary);">Verified at shop counter &bull; Zero delivery fees</div>
+                </div>
+                <span class="fr-otp-digits-sample">OTP</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (Model.UrgentListings.Any())
+{
+    <section class="fr-urgent-strip" aria-label="Urgent Pickup Deadlines">
+        <div class="fr-container">
+            <div class="fr-strip-header">
+                <div class="fr-strip-title">
+                    <span class="fr-pulse-dot" aria-hidden="true"></span>
+                    <span>Rescuing Soon &mdash; Closing Pickup Windows</span>
+                </div>
+                <a href="#marketplace" class="fr-btn fr-btn-outline-emerald fr-btn-sm">View All Listings &rarr;</a>
+            </div>
+            <div class="fr-urgent-scroll">
+                @foreach (var item in Model.UrgentListings)
+                {
+                    <div class="fr-urgent-card">
+                        <img class="fr-urgent-thumb" src="@item.ImagePath" alt="@item.Title" />
+                        <div class="fr-urgent-info">
+                            <div class="fr-urgent-title">@item.Title</div>
+                            <div class="fr-urgent-shop">@(item.Shopkeeper.ShopName ?? item.Shopkeeper.FullName) &bull; @item.AvailableQuantity left</div>
+                            <div class="fr-urgent-meta">
+                                <span class="fr-badge fr-badge-urgent"
+                                      data-deadline-iso="@item.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")"
+                                      data-badge-dynamic="true">Closing soon</span>
+                                @if (User.Identity?.IsAuthenticated == true && User.IsInRole(FoodConstants.Roles.Customer))
+                                {
+                                    <button type="button"
+                                            class="fr-btn fr-btn-primary fr-btn-sm"
+                                            data-open-reserve="true"
+                                            data-listing-id="@item.Id"
+                                            data-title="@item.Title"
+                                            data-shop="@(item.Shopkeeper.ShopName ?? item.Shopkeeper.FullName) • @item.Shopkeeper.ShopAddress"
+                                            data-image="@item.ImagePath"
+                                            data-price="@item.DiscountedPrice"
+                                            data-orig-price="@item.OriginalPrice"
+                                            data-stock="@item.AvailableQuantity">
+                                        Rs. @item.DiscountedPrice.ToString("N0") &bull; Reserve
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index", "Customer")" class="fr-btn fr-btn-primary fr-btn-sm">
+                                        Rs. @item.DiscountedPrice.ToString("N0") &bull; Reserve
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section id="marketplace" class="fr-section">
+    <div class="fr-container">
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:22px;">
+            <div>
+                <h2 class="fr-heading-lg">Live Surplus Food Marketplace</h2>
+                <p class="fr-text-muted" style="margin-top:4px;">
+                    @Model.Listings.Count active listing@(Model.Listings.Count == 1 ? "" : "s") sorted by nearest pickup deadline
+                </p>
+            </div>
+        </div>
+
+        <form method="get" asp-controller="Home" asp-action="Index" asp-fragment="marketplace" class="fr-filter-panel">
+            <div class="fr-filter-top">
+                <div class="fr-search-box">
+                    <svg class="fr-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input type="search" name="search" value="@Model.Filter.Search" class="fr-input fr-input-search" placeholder="Search bakery boxes, meals, or shop names..." />
+                </div>
+                <button type="submit" class="fr-btn fr-btn-primary">Apply Filters</button>
+                <a asp-controller="Home" asp-action="Index" asp-fragment="marketplace" class="fr-btn fr-btn-secondary">Reset</a>
+            </div>
+
+            <div class="fr-category-tabs" role="group" aria-label="Food Categories">
+                @{
+                    var allCats = new[] { "All" }.Concat(FoodConstants.Categories);
+                }
+                @foreach (var cat in allCats)
+                {
+                    bool isSelected = string.Equals(Model.Filter.Category ?? "All", cat, StringComparison.OrdinalIgnoreCase);
+                    <label class="fr-cat-btn @(isSelected ? "active" : "")" style="cursor:pointer;">
+                        <input type="radio" name="category" value="@cat" @(isSelected ? "checked" : "") style="display:none;" onchange="this.form.submit()" />
+                        @cat
+                    </label>
+                }
+            </div>
+
+            <div class="fr-dietary-row" role="group" aria-label="Dietary and Allergen Filters">
+                <span class="fr-dietary-label">Dietary &amp; Allergens:</span>
+                @foreach (var flag in FoodConstants.DietaryOptions)
+                {
+                    bool isChecked = Model.Filter.Dietary.Contains(flag, StringComparer.OrdinalIgnoreCase);
+                    <label class="fr-chip @(isChecked ? "active" : "")">
+                        <input type="checkbox" name="dietary" value="@flag" @(isChecked ? "checked" : "") style="display:none;" onchange="this.form.submit()" />
+                        @flag
+                    </label>
+                }
+            </div>
+        </form>
+
+        @if (!Model.Listings.Any())
+        {
+            <div class="fr-empty-state">
+                <h3 class="fr-heading-md" style="color:var(--fr-text);">No surplus food listed yet</h3>
+                <p style="margin-top:8px;">
+                    Local partner bakeries and restaurants publish end-of-day surplus batches before closing. Check back soon or partner your own shop.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="fr-food-grid">
+                @foreach (var item in Model.Listings)
+                {
+                    <partial name="_FoodCardPartial" model="item" />
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section id="how-it-works" class="fr-section" style="background-color:var(--fr-surface);border-top:1px solid var(--fr-border);border-bottom:1px solid var(--fr-border);">
+    <div class="fr-container">
+        <div style="text-align:center;max-width:620px;margin:0 auto;">
+            <span class="fr-badge fr-badge-emerald">Simple In-Store Pickup</span>
+            <h2 class="fr-heading-lg" style="margin-top:10px;">How FoodRescue Works</h2>
+            <p class="fr-text-muted" style="margin-top:8px;">
+                Reserve surplus food online in seconds and collect directly from the shop before closing.
+            </p>
+        </div>
+
+        <div class="fr-steps-grid">
+            <div class="fr-step-card">
+                <div class="fr-step-num">1</div>
+                <h3 class="fr-heading-md">Browse &amp; Reserve Online</h3>
+                <p class="fr-text-muted" style="margin-top:8px;font-size:0.92rem;">
+                    Explore discounted end-of-day food near you, filter by dietary needs, and reserve available portions before the pickup deadline.
+                </p>
+            </div>
+
+            <div class="fr-step-card">
+                <div class="fr-step-num">2</div>
+                <h3 class="fr-heading-md">Get Your 4-Digit Pickup OTP</h3>
+                <p class="fr-text-muted" style="margin-top:8px;font-size:0.92rem;">
+                    Receive a unique 4-digit Pickup OTP linked to your reservation and shop address&mdash;no online payment required.
+                </p>
+            </div>
+
+            <div class="fr-step-card">
+                <div class="fr-step-num">3</div>
+                <h3 class="fr-heading-md">Pay Cash &amp; Collect at Shop</h3>
+                <p class="fr-text-muted" style="margin-top:8px;font-size:0.92rem;">
+                    Visit the shop counter before the countdown ends, verify your 4-digit OTP with staff, pay cash, and collect your order.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="for-businesses" class="fr-section">
+    <div class="fr-container">
+        <div class="fr-business-banner">
+            <div>
+                <span class="fr-badge fr-badge-amber">For Local Bakeries, Cafes &amp; Restaurants</span>
+                <h2 class="fr-heading-lg" style="color:#FFFFFF;margin-top:12px;">Turn End-of-Day Surplus Into Recovered Revenue</h2>
+                <p>
+                    List surplus food batches with real photos, welcome walk-in customers with 4-digit OTP cash verification, and eliminate daily kitchen waste.
+                </p>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <a asp-controller="Account" asp-action="Register" asp-route-role="Shopkeeper" class="fr-btn fr-btn-primary fr-btn-lg">
+                    Partner Your Shop
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (User.Identity?.IsAuthenticated == true && User.IsInRole(FoodConstants.Roles.Customer))
+{
+    <partial name="_ReserveModalPartial" />
+}

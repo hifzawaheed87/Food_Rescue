@@ -1,0 +1,71 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create Account";
+}
+
+<div class="fr-container">
+    <div class="fr-auth-wrapper">
+        <div class="fr-badge fr-badge-emerald" style="margin-bottom:10px;">Email OTP Protected</div>
+        <h1 class="fr-heading-md">Create Your FoodRescue Account</h1>
+        <p class="fr-text-muted" style="font-size:0.9rem;margin-top:4px;">
+            Choose your account type and verify your real Gmail address with a 6-digit OTP.
+        </p>
+
+        <div class="fr-role-toggle" role="group" aria-label="Account Role">
+            <button type="button" class="fr-role-toggle-btn @(Model.Role == "Customer" ? "active" : "")" data-register-role="Customer">Customer</button>
+            <button type="button" class="fr-role-toggle-btn @(Model.Role == "Shopkeeper" ? "active" : "")" data-register-role="Shopkeeper">Shopkeeper</button>
+        </div>
+
+        <form asp-action="Register" method="post" style="display:flex;flex-direction:column;gap:14px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Role" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div class="fr-form-group">
+                <label asp-for="FullName" class="fr-label"></label>
+                <input asp-for="FullName" class="fr-input" placeholder="Your full name" />
+                <span asp-validation-for="FullName" class="field-validation-error"></span>
+            </div>
+
+            <div id="frShopFieldsWrap" class="@(Model.Role == "Shopkeeper" ? "" : "fr-hidden")" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="fr-form-group">
+                    <label asp-for="ShopName" class="fr-label"></label>
+                    <input asp-for="ShopName" class="fr-input" placeholder="Your bakery or restaurant name" />
+                    <span asp-validation-for="ShopName" class="field-validation-error"></span>
+                </div>
+                <div class="fr-form-group">
+                    <label asp-for="ShopAddress" class="fr-label"></label>
+                    <input asp-for="ShopAddress" class="fr-input" placeholder="Full pickup counter address" />
+                    <span asp-validation-for="ShopAddress" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="Email" class="fr-label"></label>
+                <input asp-for="Email" class="fr-input" placeholder="name@gmail.com" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="Password" class="fr-label"></label>
+                <input asp-for="Password" class="fr-input" placeholder="Minimum 6 characters (A-Z, a-z, 0-9)" />
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="ConfirmPassword" class="fr-label"></label>
+                <input asp-for="ConfirmPassword" class="fr-input" placeholder="Re-enter password" />
+                <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
+            </div>
+
+            <button type="submit" class="fr-btn fr-btn-primary fr-btn-lg" style="width:100%;margin-top:6px;">
+                Send 6-Digit Email OTP &rarr;
+            </button>
+        </form>
+
+        <p class="fr-text-muted" style="text-align:center;font-size:0.88rem;margin-top:18px;">
+            Already registered?
+            <a asp-action="Login" class="fr-text-emerald" style="font-weight:700;">Sign in</a>
+        </p>
+    </div>
+</div>

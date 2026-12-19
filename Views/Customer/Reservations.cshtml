@@ -1,0 +1,117 @@
+@model CustomerReservationsViewModel
+@using FoodRescue.Models
+@{
+    ViewData["Title"] = "My Reservations";
+}
+
+<section class="fr-dash-header">
+    <div class="fr-container fr-dash-header-inner">
+        <div>
+            <div class="fr-badge fr-badge-emerald" style="margin-bottom:8px;">4-Digit Pickup Tickets</div>
+            <h1 class="fr-heading-lg">My Reservations</h1>
+            <p class="fr-text-muted" style="font-size:0.92rem;margin-top:4px;">
+                Present your 4-digit Pickup OTP at the shop counter and pay cash before the pickup deadline.
+            </p>
+        </div>
+        <a asp-action="Index" class="fr-btn fr-btn-outline-emerald">Browse More Surplus Food</a>
+    </div>
+</section>
+
+<div class="fr-container" style="padding-bottom:56px;">
+    <div class="fr-dash-tabs">
+        <a asp-action="Index" class="fr-dash-tab">Browse Surplus Food</a>
+        <a asp-action="Reservations" class="fr-dash-tab active">
+            My Reservations
+            <span class="fr-badge fr-badge-amber">@Model.ActiveReservations.Count</span>
+        </a>
+    </div>
+
+    <h2 class="fr-heading-md" style="margin-bottom:14px;">Active Reservations (Pending Pickup)</h2>
+    @if (!Model.ActiveReservations.Any())
+    {
+        <div class="fr-empty-state" style="margin-bottom:32px;">
+            <strong>No active pickups right now</strong>
+            <p style="margin-top:6px;">Reserve an available surplus listing to receive your 4-digit Pickup OTP.</p>
+        </div>
+    }
+    else
+    {
+        <div class="fr-reservation-grid" style="margin-bottom:36px;">
+            @foreach (var res in Model.ActiveReservations)
+            {
+                <div class="fr-ticket-card">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                        <div>
+                            <div style="font-size:0.8rem;font-weight:700;color:var(--fr-text-muted);">
+                                @(res.FoodListing.Shopkeeper.ShopName ?? res.FoodListing.Shopkeeper.FullName)
+                            </div>
+                            <h3 style="font-size:1.05rem;font-weight:700;margin-top:2px;">
+                                @res.QuantityReserved&times; @res.FoodListing.Title
+                            </h3>
+                        </div>
+                        <span class="fr-badge fr-badge-amber">Pending Pickup</span>
+                    </div>
+
+                    <div class="fr-ticket-otp-box">
+                        <div>
+                            <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--fr-emerald-dark);">Pickup OTP</div>
+                            <div style="font-size:0.8rem;color:var(--fr-text-secondary);">Show at counter</div>
+                        </div>
+                        <div class="fr-ticket-otp-code">@res.PickupOtp4Digit</div>
+                    </div>
+
+                    <div style="font-size:0.86rem;color:var(--fr-text-secondary);display:flex;flex-direction:column;gap:5px;">
+                        <div><strong>Address:</strong> @res.FoodListing.Shopkeeper.ShopAddress</div>
+                        <div>
+                            <strong>Pickup Deadline:</strong> @res.FoodListing.PickupDeadline.ToString("hh:mm tt")
+                            (<span data-deadline-iso="@res.FoodListing.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")">Active</span>)
+                        </div>
+                        <div><strong>Payment:</strong> Cash at Counter &mdash; <strong class="fr-text-emerald">Rs. @res.TotalCashDue.ToString("N0")</strong></div>
+                    </div>
+
+                    <form asp-action="CancelReservation" method="post" onsubmit="return confirm('Cancel this reservation and release the stock back to the shop?');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@res.Id" />
+                        <button type="submit" class="fr-btn fr-btn-danger fr-btn-sm" style="width:100%;">Cancel Reservation</button>
+                    </form>
+                </div>
+            }
+        </div>
+    }
+
+    <h2 class="fr-heading-md" style="margin-bottom:14px;">Reservation History</h2>
+    @if (!Model.HistoryReservations.Any())
+    {
+        <div class="fr-empty-state">
+            <p>No completed, expired, or cancelled reservations yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="fr-reservation-grid">
+            @foreach (var res in Model.HistoryReservations)
+            {
+                string badgeClass = res.Status == FoodConstants.ReservationStatus.Completed
+                    ? "fr-badge-emerald"
+                    : (res.Status == FoodConstants.ReservationStatus.Cancelled ? "fr-badge-muted" : "fr-badge-red");
+                <div class="fr-ticket-card" style="opacity:0.9;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                        <div>
+                            <div style="font-size:0.8rem;font-weight:700;color:var(--fr-text-muted);">
+                                @(res.FoodListing.Shopkeeper.ShopName ?? res.FoodListing.Shopkeeper.FullName)
+                            </div>
+                            <h3 style="font-size:1rem;font-weight:700;margin-top:2px;">
+                                @res.QuantityReserved&times; @res.FoodListing.Title
+                            </h3>
+                        </div>
+                        <span class="fr-badge @badgeClass">@res.Status</span>
+                    </div>
+                    <div style="font-size:0.85rem;color:var(--fr-text-secondary);display:flex;justify-content:space-between;">
+                        <span>OTP: <strong style="font-family:monospace;">@res.PickupOtp4Digit</strong></span>
+                        <span>Cash at Counter: <strong>Rs. @res.TotalCashDue.ToString("N0")</strong></span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

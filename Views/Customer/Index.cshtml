@@ -1,0 +1,111 @@
+@model CustomerBrowseViewModel
+@using FoodRescue.Models
+@{
+    ViewData["Title"] = "Customer Dashboard";
+    ViewData["AllowReport"] = true;
+}
+
+<section class="fr-dash-header">
+    <div class="fr-container fr-dash-header-inner">
+        <div>
+            <div class="fr-badge fr-badge-emerald" style="margin-bottom:8px;">Customer Portal &bull; Cash on Pickup</div>
+            <h1 class="fr-heading-lg">Welcome, @Model.CustomerName</h1>
+            <p class="fr-text-muted" style="font-size:0.92rem;margin-top:4px;">
+                Surplus food sorted automatically by nearest pickup deadline. Expired batches are marked unavailable.
+            </p>
+        </div>
+        <div class="fr-cash-notice">
+            <span>Pay Cash at Shop Counter &bull; Zero Online Payment</span>
+        </div>
+    </div>
+</section>
+
+<div class="fr-container" style="padding-bottom:56px;">
+    <div class="fr-dash-tabs" role="tablist">
+        <a asp-action="Index" class="fr-dash-tab active">Browse Surplus Food</a>
+        <a asp-action="Reservations" class="fr-dash-tab">
+            My Reservations
+            <span class="fr-badge fr-badge-amber">@Model.PendingReservationsCount</span>
+        </a>
+    </div>
+
+    <form method="get" asp-action="Index" class="fr-filter-panel">
+        <div class="fr-filter-top">
+            <div class="fr-search-box">
+                <svg class="fr-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="search" name="search" value="@Model.Filter.Search" class="fr-input fr-input-search" placeholder="Search food, bakeries, or neighborhoods..." />
+            </div>
+            <button type="submit" class="fr-btn fr-btn-primary">Filter</button>
+            <a asp-action="Index" class="fr-btn fr-btn-secondary">Reset</a>
+        </div>
+
+        <div class="fr-category-tabs" role="group" aria-label="Categories">
+            @{
+                var allCats = new[] { "All" }.Concat(FoodConstants.Categories);
+            }
+            @foreach (var cat in allCats)
+            {
+                bool isSelected = string.Equals(Model.Filter.Category ?? "All", cat, StringComparison.OrdinalIgnoreCase);
+                <label class="fr-cat-btn @(isSelected ? "active" : "")" style="cursor:pointer;">
+                    <input type="radio" name="category" value="@cat" @(isSelected ? "checked" : "") style="display:none;" onchange="this.form.submit()" />
+                    @cat
+                </label>
+            }
+        </div>
+
+        <div class="fr-dietary-row" role="group" aria-label="Dietary and Allergen Smart Filters">
+            <span class="fr-dietary-label">Dietary &amp; Allergens:</span>
+            @foreach (var flag in FoodConstants.DietaryOptions)
+            {
+                bool isChecked = Model.Filter.Dietary.Contains(flag, StringComparer.OrdinalIgnoreCase);
+                <label class="fr-chip @(isChecked ? "active" : "")">
+                    <input type="checkbox" name="dietary" value="@flag" @(isChecked ? "checked" : "") style="display:none;" onchange="this.form.submit()" />
+                    @flag
+                </label>
+            }
+        </div>
+    </form>
+
+    @if (!Model.Listings.Any())
+    {
+        <div class="fr-empty-state">
+            <h2 class="fr-heading-md" style="color:var(--fr-text);">No surplus food listed yet</h2>
+            <p style="margin-top:8px;">Check back shortly or clear your search/dietary filters to view available partner batches.</p>
+        </div>
+    }
+    else
+    {
+        <div class="fr-food-grid">
+            @foreach (var item in Model.Listings)
+            {
+                <partial name="_FoodCardPartial" model="item" view-data="ViewData" />
+            }
+        </div>
+    }
+</div>
+
+<partial name="_ReserveModalPartial" />
+
+<!-- Report Listing Modal -->
+<div id="frReportModalBackdrop" class="fr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="frReportTitle">
+    <div class="fr-modal">
+        <button type="button" class="fr-modal-close" id="frReportCloseBtn" aria-label="Close modal">&times;</button>
+        <div class="fr-badge fr-badge-amber" style="margin-bottom:10px;">Listing Moderation</div>
+        <h2 id="frReportTitle" class="fr-heading-md">Report Listing</h2>
+        <p class="fr-text-muted" style="font-size:0.88rem;margin-top:4px;">
+            Reporting: <strong id="frReportListingTitle"></strong>
+        </p>
+
+        <form asp-action="ReportListing" method="post" style="margin-top:16px;display:flex;flex-direction:column;gap:14px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="FoodListingId" id="frReportListingIdInput" value="0" />
+            <div class="fr-form-group">
+                <label class="fr-label" for="frReportReasonInput">Reason</label>
+                <textarea id="frReportReasonInput" name="Reason" rows="3" class="fr-textarea" placeholder="Describe incorrect pickup hours, pricing, or food details..." required maxlength="500"></textarea>
+            </div>
+            <button type="submit" class="fr-btn fr-btn-primary" style="width:100%;">Submit Report</button>
+        </form>
+    </div>
+</div>

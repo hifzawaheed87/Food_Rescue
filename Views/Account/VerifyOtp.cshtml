@@ -1,0 +1,48 @@
+@model VerifyEmailOtpViewModel
+@{
+    ViewData["Title"] = "Verify Email OTP";
+}
+
+<div class="fr-container">
+    <div class="fr-auth-wrapper">
+        <div class="fr-badge fr-badge-amber" style="margin-bottom:10px;">Step 2 of 2 &bull; Email Verification</div>
+        <h1 class="fr-heading-md">Verify Your Gmail OTP</h1>
+        <p class="fr-text-muted" style="font-size:0.9rem;margin-top:6px;">
+            Enter the 6-digit numeric code sent to <strong>@Model.Email</strong>. The code expires in 10 minutes.
+        </p>
+
+        <form asp-action="VerifyOtp" method="post" style="margin-top:16px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="UserId" />
+            <input type="hidden" asp-for="Email" />
+            <input type="hidden" asp-for="Purpose" />
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input type="hidden" asp-for="OtpCode" id="frHiddenOtpCode" />
+
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div class="fr-otp-6-grid" aria-label="6-Digit Email OTP Input">
+                <input type="text" inputmode="numeric" maxlength="1" class="fr-otp-digit" aria-label="Digit 1" />
+                <input type="text" inputmode="numeric" maxlength="1" class="fr-otp-digit" aria-label="Digit 2" />
+                <input type="text" inputmode="numeric" maxlength="1" class="fr-otp-digit" aria-label="Digit 3" />
+                <input type="text" inputmode="numeric" maxlength="1" class="fr-otp-digit" aria-label="Digit 4" />
+                <input type="text" inputmode="numeric" maxlength="1" class="fr-otp-digit" aria-label="Digit 5" />
+                <input type="text" inputmode="numeric" maxlength="1" class="fr-otp-digit" aria-label="Digit 6" />
+            </div>
+
+            <span asp-validation-for="OtpCode" class="field-validation-error" style="display:block;margin-bottom:12px;"></span>
+
+            <button type="submit" class="fr-btn fr-btn-primary fr-btn-lg" style="width:100%;">
+                Verify &amp; Continue
+            </button>
+        </form>
+
+        <form asp-action="ResendOtp" method="post" style="text-align:center;margin-top:14px;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="userId" value="@Model.UserId" />
+            <input type="hidden" name="purpose" value="@Model.Purpose" />
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <button type="submit" class="fr-btn fr-btn-ghost fr-btn-sm">Resend 6-Digit Code</button>
+        </form>
+    </div>
+</div>

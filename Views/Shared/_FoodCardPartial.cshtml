@@ -1,0 +1,103 @@
+@model FoodListing
+@using FoodRescue.Models
+@{
+    var now = DateTime.Now;
+    bool isExpired = Model.PickupDeadline <= now || Model.Status == FoodConstants.ListingStatus.Expired;
+    bool isSoldOut = Model.AvailableQuantity <= 0 || Model.Status == FoodConstants.ListingStatus.SoldOut;
+    bool isUnavailable = isExpired || isSoldOut || Model.Status != FoodConstants.ListingStatus.Active;
+    bool isUrgent = !isUnavailable && (Model.PickupDeadline - now).TotalMinutes <= 45;
+    string badgeClass = isExpired ? "fr-badge-red" : (isUrgent ? "fr-badge-urgent" : "fr-badge-emerald");
+    bool allowReport = ViewData["AllowReport"] as bool? ?? false;
+}
+
+<article class="fr-food-card @(isUnavailable ? "is-expired" : "")">
+    <div class="fr-food-media">
+        <img class="fr-food-img" src="@Model.ImagePath" alt="@Model.Title" loading="lazy" />
+        <div class="fr-media-top-badges">
+            <span class="fr-badge fr-badge-emerald">-@Model.DiscountPercent% OFF</span>
+            <span class="fr-badge @badgeClass"
+                  data-deadline-iso="@Model.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")"
+                  data-badge-dynamic="true">
+                @(isExpired ? "Expired" : "Loading...")
+            </span>
+        </div>
+        <div class="fr-media-bottom-badge">
+            @if (isSoldOut)
+            {
+                <span class="fr-badge fr-badge-red">Sold Out</span>
+            }
+            else
+            {
+                <span class="fr-badge @(Model.AvailableQuantity <= 3 ? "fr-badge-amber" : "fr-badge-muted")">
+                    @Model.AvailableQuantity left
+                </span>
+            }
+        </div>
+    </div>
+
+    <div class="fr-food-body">
+        <div class="fr-food-shop-row">
+            <span>@(Model.Shopkeeper.ShopName ?? Model.Shopkeeper.FullName) &bull; @Model.Category</span>
+            @if (allowReport && User.IsInRole(FoodConstants.Roles.Customer))
+            {
+                <button type="button"
+                        class="fr-btn fr-btn-ghost fr-btn-sm"
+                        style="padding:3px 8px;font-size:0.75rem;"
+                        data-open-report="true"
+                        data-listing-id="@Model.Id"
+                        data-title="@Model.Title">
+                    Report
+                </button>
+            }
+        </div>
+
+        <h3 class="fr-food-title">@Model.Title</h3>
+        <p class="fr-food-desc">@Model.Description</p>
+
+        <div class="fr-tag-row">
+            @foreach (var tag in Model.DietaryTagList)
+            {
+                <span class="fr-tag">@tag</span>
+            }
+        </div>
+
+        <div class="fr-food-footer">
+            <div class="fr-price-block">
+                <span class="fr-price-orig">Rs. @Model.OriginalPrice.ToString("N0")</span>
+                <span class="fr-price-disc">Rs. @Model.DiscountedPrice.ToString("N0")</span>
+            </div>
+
+            @if (isUnavailable)
+            {
+                <button type="button" class="fr-btn fr-btn-primary fr-btn-sm" disabled>
+                    @(isExpired ? "Expired" : "Sold Out")
+                </button>
+            }
+            else if (User.Identity?.IsAuthenticated == true && User.IsInRole(FoodConstants.Roles.Customer))
+            {
+                <button type="button"
+                        class="fr-btn fr-btn-primary fr-btn-sm"
+                        data-open-reserve="true"
+                        data-listing-id="@Model.Id"
+                        data-title="@Model.Title"
+                        data-shop="@(Model.Shopkeeper.ShopName ?? Model.Shopkeeper.FullName) • @Model.Shopkeeper.ShopAddress"
+                        data-image="@Model.ImagePath"
+                        data-price="@Model.DiscountedPrice"
+                        data-orig-price="@Model.OriginalPrice"
+                        data-stock="@Model.AvailableQuantity">
+                    Reserve Now
+                </button>
+            }
+            else if (User.Identity?.IsAuthenticated == true)
+            {
+                <span class="fr-text-muted" style="font-size:0.78rem;">Customer account required</span>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Index", "Customer")" class="fr-btn fr-btn-primary fr-btn-sm">
+                    Reserve Now
+                </a>
+            }
+        </div>
+    </div>
+</article>

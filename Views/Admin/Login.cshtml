@@ -1,0 +1,35 @@
+@model AdminLoginViewModel
+@{
+    ViewData["Title"] = "Administrator Portal Login";
+}
+
+<div class="fr-container">
+    <div class="fr-auth-wrapper">
+        <div class="fr-badge fr-badge-blue" style="margin-bottom:10px;">Restricted Console &bull; Role &amp; Email OTP Required</div>
+        <h1 class="fr-heading-md">Administrator Sign In</h1>
+        <p class="fr-text-muted" style="font-size:0.9rem;margin-top:4px;">
+            Authorized platform administrators only. Sign-in requires Gmail 6-digit OTP verification.
+        </p>
+
+        <form action="/admin-portal/login" method="post" style="margin-top:20px;display:flex;flex-direction:column;gap:14px;">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div class="fr-form-group">
+                <label asp-for="Email" class="fr-label"></label>
+                <input asp-for="Email" class="fr-input" autocomplete="email" />
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="Password" class="fr-label"></label>
+                <input asp-for="Password" class="fr-input" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+
+            <button type="submit" class="fr-btn fr-btn-primary fr-btn-lg" style="width:100%;margin-top:6px;">
+                Verify &amp; Send Admin OTP &rarr;
+            </button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,113 @@
+@model FoodListingFormViewModel
+@using FoodRescue.Models
+@{
+    bool isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Edit Surplus Listing" : "Add Surplus Listing";
+}
+
+<section class="fr-dash-header">
+    <div class="fr-container fr-dash-header-inner">
+        <div>
+            <h1 class="fr-heading-lg">@(isEdit ? "Edit Surplus Food Listing" : "Publish Surplus Food Listing")</h1>
+            <p class="fr-text-muted" style="font-size:0.92rem;margin-top:4px;">
+                Upload a real food photograph (.jpg, .png, .webp) and set your discounted pickup window.
+            </p>
+        </div>
+        <a asp-action="Index" class="fr-btn fr-btn-secondary">&larr; Back to Dashboard</a>
+    </div>
+</section>
+
+<div class="fr-container" style="padding-top:28px;padding-bottom:56px;max-width:780px;">
+    <div class="fr-panel">
+        <form asp-action="@(isEdit ? "EditListing" : "CreateListing")" method="post" enctype="multipart/form-data" class="fr-form-grid">
+            @Html.AntiForgeryToken()
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="ExistingImagePath" />
+            }
+
+            <div class="fr-span-2">
+                <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+            </div>
+
+            <div class="fr-form-group fr-span-2">
+                <label asp-for="Title" class="fr-label"></label>
+                <input asp-for="Title" class="fr-input" placeholder="e.g., Assorted Puff Pastry Box" />
+                <span asp-validation-for="Title" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group fr-span-2">
+                <label asp-for="Description" class="fr-label"></label>
+                <textarea asp-for="Description" rows="3" class="fr-textarea" placeholder="Describe items included in this surplus batch..."></textarea>
+                <span asp-validation-for="Description" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="Category" class="fr-label"></label>
+                <select asp-for="Category" class="fr-select">
+                    @foreach (var cat in FoodConstants.Categories)
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                </select>
+                <span asp-validation-for="Category" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="TotalQuantity" class="fr-label"></label>
+                <input asp-for="TotalQuantity" type="number" min="1" max="500" class="fr-input" />
+                <span asp-validation-for="TotalQuantity" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="OriginalPrice" class="fr-label"></label>
+                <input asp-for="OriginalPrice" type="number" step="1" min="1" class="fr-input" />
+                <span asp-validation-for="OriginalPrice" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group">
+                <label asp-for="DiscountedPrice" class="fr-label"></label>
+                <input asp-for="DiscountedPrice" type="number" step="1" min="1" class="fr-input" />
+                <span asp-validation-for="DiscountedPrice" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group fr-span-2">
+                <label asp-for="PickupDeadline" class="fr-label"></label>
+                <input asp-for="PickupDeadline" type="datetime-local" value="@Model.PickupDeadline.ToString("yyyy-MM-ddTHH:mm")" class="fr-input" />
+                <span asp-validation-for="PickupDeadline" class="field-validation-error"></span>
+            </div>
+
+            <div class="fr-form-group fr-span-2">
+                <span class="fr-label">Dietary &amp; Allergen Flags</span>
+                <div class="fr-checkbox-grid">
+                    @foreach (var flag in FoodConstants.DietaryOptions)
+                    {
+                        bool isChecked = Model.SelectedDietaryFlags.Contains(flag, StringComparer.OrdinalIgnoreCase);
+                        <label class="fr-check-pill">
+                            <input type="checkbox" name="SelectedDietaryFlags" value="@flag" @(isChecked ? "checked" : "") />
+                            @flag
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <div class="fr-form-group fr-span-2">
+                <label asp-for="ImageFile" class="fr-label"></label>
+                <input asp-for="ImageFile" id="frImageFileInput" type="file" accept=".jpg,.jpeg,.png,.webp" class="fr-input" style="padding:8px;" />
+                <span asp-validation-for="ImageFile" class="field-validation-error"></span>
+
+                <img id="frImageFilePreview"
+                     src="@(string.IsNullOrWhiteSpace(Model.ExistingImagePath) ? "" : Model.ExistingImagePath)"
+                     alt="Food photo preview"
+                     class="fr-upload-preview @(string.IsNullOrWhiteSpace(Model.ExistingImagePath) ? "fr-hidden" : "")" />
+            </div>
+
+            <div class="fr-form-group fr-span-2">
+                <button type="submit" class="fr-btn fr-btn-primary fr-btn-lg" style="width:100%;">
+                    @(isEdit ? "Save Listing Changes" : "Publish Surplus Listing")
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,249 @@
+@model ShopkeeperDashboardViewModel
+@using System.Text.Json
+@using FoodRescue.Models
+@{
+    ViewData["Title"] = "Shopkeeper Dashboard";
+    var chartLabels = JsonSerializer.Serialize(Model.WeeklyStats.Select(w => w.DayLabel));
+    var chartData = JsonSerializer.Serialize(Model.WeeklyStats.Select(w => w.MealsRescued));
+}
+
+@section HeadScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+}
+
+<section class="fr-dash-header">
+    <div class="fr-container fr-dash-header-inner">
+        <div>
+            <div class="fr-badge fr-badge-emerald" style="margin-bottom:8px;">Partner Portal &bull; @Model.ShopAddress</div>
+            <h1 class="fr-heading-lg">@Model.ShopName</h1>
+            <p class="fr-text-muted" style="font-size:0.92rem;margin-top:4px;">
+                Manage surplus food batches, track weekly meals rescued, and verify customer 4-digit OTPs at pickup.
+            </p>
+        </div>
+        <a asp-action="CreateListing" class="fr-btn fr-btn-primary fr-btn-lg">+ Add Surplus Listing</a>
+    </div>
+</section>
+
+<div class="fr-container" style="padding-top:28px;padding-bottom:56px;">
+    <section class="fr-stats-grid" aria-label="Shopkeeper Summary Stats">
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Total Meals Rescued</div>
+                <div class="fr-stat-value">@Model.TotalMealsRescued</div>
+                <div class="fr-stat-sub">Completed OTP pickups</div>
+            </div>
+        </div>
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Active Listings</div>
+                <div class="fr-stat-value">@Model.ActiveListingsCount</div>
+                <div class="fr-stat-sub">Live on marketplace</div>
+            </div>
+        </div>
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Pending Pickups</div>
+                <div class="fr-stat-value">@Model.PendingPickupsCount</div>
+                <div class="fr-stat-sub" style="color:var(--fr-amber-dark);">Awaiting 4-digit OTP</div>
+            </div>
+        </div>
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Revenue Recovered</div>
+                <div class="fr-stat-value">Rs. @Model.RevenueRecovered.ToString("N0")</div>
+                <div class="fr-stat-sub">Cash collected in-store</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Weekly Chart.js Bar Chart -->
+    <section class="fr-panel">
+        <div class="fr-panel-header">
+            <div>
+                <h2 class="fr-heading-md">Weekly Rescued Food Stats</h2>
+                <p class="fr-text-muted" style="font-size:0.85rem;">Completed pickups over the last 7 days from SQL Server</p>
+            </div>
+        </div>
+        <div class="fr-chart-wrap">
+            <canvas id="frShopWeeklyChart"></canvas>
+        </div>
+    </section>
+
+    <!-- Customer Reservations & 4-Digit OTP Verification -->
+    <section class="fr-panel">
+        <div class="fr-panel-header">
+            <div>
+                <h2 class="fr-heading-md">Customer Reservations &amp; 4-Digit OTP Verification</h2>
+                <p class="fr-text-muted" style="font-size:0.86rem;">Ask the customer for their 4-digit Pickup OTP and collect cash at the counter.</p>
+            </div>
+        </div>
+
+        @if (!Model.Reservations.Any())
+        {
+            <div class="fr-empty-state">
+                <p>No customer reservations received yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="fr-table-wrap">
+                <table class="fr-table">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Reserved Item</th>
+                            <th>Cash Due</th>
+                            <th>Status</th>
+                            <th>Verify 4-Digit OTP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var res in Model.Reservations)
+                        {
+                            string badgeClass = res.Status == FoodConstants.ReservationStatus.Completed
+                                ? "fr-badge-emerald"
+                                : (res.Status == FoodConstants.ReservationStatus.PendingPickup ? "fr-badge-amber" : "fr-badge-red");
+                            <tr>
+                                <td>
+                                    <div style="font-weight:700;">@res.Customer.FullName</div>
+                                    <div style="font-size:0.78rem;color:var(--fr-text-muted);">@res.Customer.Email</div>
+                                </td>
+                                <td>
+                                    <div style="font-weight:600;">@res.QuantityReserved&times; @res.FoodListing.Title</div>
+                                </td>
+                                <td>
+                                    <strong>Rs. @res.TotalCashDue.ToString("N0")</strong>
+                                    <div style="font-size:0.74rem;color:var(--fr-text-muted);">Cash at counter</div>
+                                </td>
+                                <td><span class="fr-badge @badgeClass">@res.Status</span></td>
+                                <td>
+                                    @if (res.Status == FoodConstants.ReservationStatus.PendingPickup)
+                                    {
+                                        <form asp-action="VerifyOtp" method="post" class="fr-otp-verify-form">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="ReservationId" value="@res.Id" />
+                                            <input type="text" name="OtpCode" inputmode="numeric" maxlength="4" pattern="\d{4}" class="fr-otp-input-sm" placeholder="4-digit" required />
+                                            <button type="submit" class="fr-btn fr-btn-primary fr-btn-sm">Verify &amp; Complete</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="fr-text-muted" style="font-size:0.84rem;">
+                                            @(res.Status == FoodConstants.ReservationStatus.Completed ? "Verified & Paid Cash" : res.Status)
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <!-- Shopkeeper Listings Table -->
+    <section class="fr-panel">
+        <div class="fr-panel-header">
+            <div>
+                <h2 class="fr-heading-md">Your Food Listings</h2>
+                <p class="fr-text-muted" style="font-size:0.86rem;">Edit pricing, quantities, or deadlines on your published batches.</p>
+            </div>
+            <a asp-action="CreateListing" class="fr-btn fr-btn-outline-emerald fr-btn-sm">+ New Listing</a>
+        </div>
+
+        @if (!Model.Listings.Any())
+        {
+            <div class="fr-empty-state">
+                <strong>No surplus food listed yet</strong>
+                <p style="margin-top:6px;">Click &ldquo;Add Surplus Listing&rdquo; to publish your first surplus batch.</p>
+            </div>
+        }
+        else
+        {
+            <div class="fr-table-wrap">
+                <table class="fr-table">
+                    <thead>
+                        <tr>
+                            <th>Food Item</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Listings)
+                        {
+                            string stClass = item.Status == FoodConstants.ListingStatus.Active
+                                ? "fr-badge-emerald"
+                                : (item.Status == FoodConstants.ListingStatus.SoldOut ? "fr-badge-amber" : "fr-badge-red");
+                            <tr>
+                                <td>
+                                    <div style="display:flex;align-items:center;gap:12px;">
+                                        <img src="@item.ImagePath" alt="@item.Title" style="width:48px;height:48px;border-radius:8px;object-fit:cover;" />
+                                        <div>
+                                            <div style="font-weight:700;">@item.Title</div>
+                                            <div style="font-size:0.78rem;color:var(--fr-text-muted);">@item.Category</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fr-price-orig">Rs. @item.OriginalPrice.ToString("N0")</span>
+                                    <strong class="fr-text-emerald" style="margin-left:6px;">Rs. @item.DiscountedPrice.ToString("N0")</strong>
+                                </td>
+                                <td><strong>@item.AvailableQuantity</strong> / @item.TotalQuantity</td>
+                                <td>
+                                    <div>@item.PickupDeadline.ToString("dd MMM, hh:mm tt")</div>
+                                    <div style="font-size:0.78rem;color:var(--fr-text-muted);" data-deadline-iso="@item.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")"></div>
+                                </td>
+                                <td><span class="fr-badge @stClass">@item.Status</span></td>
+                                <td>
+                                    <div style="display:flex;gap:6px;">
+                                        <a asp-action="EditListing" asp-route-id="@item.Id" class="fr-btn fr-btn-secondary fr-btn-sm">Edit</a>
+                                        <form asp-action="DeleteListing" method="post" onsubmit="return confirm('Remove this food listing?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="fr-btn fr-btn-danger fr-btn-sm">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const canvas = document.getElementById('frShopWeeklyChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(chartLabels),
+                    datasets: [{
+                        label: 'Meals Rescued',
+                        data: @Html.Raw(chartData),
+                        backgroundColor: '#16A34A',
+                        borderRadius: 8,
+                        maxBarThickness: 42
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1F5F9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        });
+    </script>
+}

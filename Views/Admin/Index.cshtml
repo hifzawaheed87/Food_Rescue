@@ -1,0 +1,338 @@
+@model AdminDashboardViewModel
+@using System.Text.Json
+@using FoodRescue.Models
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var growthLabels = JsonSerializer.Serialize(Model.MonthlyGrowth.Select(m => m.MonthLabel));
+    var growthData = JsonSerializer.Serialize(Model.MonthlyGrowth.Select(m => m.MealsRescued));
+    var catLabels = JsonSerializer.Serialize(Model.CategoryDistribution.Select(c => c.Category));
+    var catData = JsonSerializer.Serialize(Model.CategoryDistribution.Select(c => c.Count));
+}
+
+@section HeadScripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+}
+
+<section class="fr-dash-header">
+    <div class="fr-container fr-dash-header-inner">
+        <div>
+            <div class="fr-badge fr-badge-blue" style="margin-bottom:8px;">Platform Governance &amp; Moderation</div>
+            <h1 class="fr-heading-lg">Admin Analytics &amp; Moderation Console</h1>
+            <p class="fr-text-muted" style="font-size:0.92rem;margin-top:4px;">
+                Live SQL Server analytics, user account activation controls, and reported listing moderation.
+            </p>
+        </div>
+    </div>
+</section>
+
+<div class="fr-container" style="padding-top:28px;padding-bottom:56px;">
+    <section class="fr-stats-grid" aria-label="Platform Summary Cards">
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Total Users</div>
+                <div class="fr-stat-value">@Model.TotalUsers</div>
+                <div class="fr-stat-sub">Customers &amp; Shopkeepers</div>
+            </div>
+        </div>
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Active Shops</div>
+                <div class="fr-stat-value">@Model.ActiveShops</div>
+                <div class="fr-stat-sub">Verified partner kitchens</div>
+            </div>
+        </div>
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Total Food Rescued</div>
+                <div class="fr-stat-value">@Model.TotalFoodRescued</div>
+                <div class="fr-stat-sub">Completed pickups</div>
+            </div>
+        </div>
+        <div class="fr-stat-card">
+            <div>
+                <div class="fr-stat-label">Reported Listings</div>
+                <div class="fr-stat-value">@Model.PendingReportsCount</div>
+                <div class="fr-stat-sub" style="color:var(--fr-amber-dark);">Pending review</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="fr-charts-grid">
+        <div class="fr-panel">
+            <div class="fr-panel-header">
+                <div>
+                    <h2 class="fr-heading-md">Platform Rescue Growth</h2>
+                    <p class="fr-text-muted" style="font-size:0.84rem;">Monthly completed meals rescued (last 6 months)</p>
+                </div>
+            </div>
+            <div class="fr-chart-wrap">
+                <canvas id="frAdminGrowthChart"></canvas>
+            </div>
+        </div>
+
+        <div class="fr-panel">
+            <div class="fr-panel-header">
+                <div>
+                    <h2 class="fr-heading-md">Listing Category Distribution</h2>
+                    <p class="fr-text-muted" style="font-size:0.84rem;">Share of food listings by category</p>
+                </div>
+            </div>
+            <div class="fr-chart-wrap">
+                <canvas id="frAdminCategoryChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- Reported Listings Moderation Queue -->
+    <section class="fr-panel">
+        <div class="fr-panel-header">
+            <div>
+                <h2 class="fr-heading-md">Reported Listings Queue</h2>
+                <p class="fr-text-muted" style="font-size:0.86rem;">Review customer reports and approve or remove listings.</p>
+            </div>
+        </div>
+
+        @if (!Model.PendingReports.Any())
+        {
+            <div class="fr-empty-state" style="padding:28px;">
+                <strong>No pending reports</strong>
+                <p style="margin-top:4px;font-size:0.88rem;">All active listings are currently clear.</p>
+            </div>
+        }
+        else
+        {
+            foreach (var rpt in Model.PendingReports)
+            {
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid rgba(245,158,11,0.45);background:var(--fr-amber-tint);border-radius:var(--fr-radius-md);margin-bottom:12px;">
+                    <div style="display:flex;align-items:center;gap:14px;">
+                        <img src="@rpt.FoodListing.ImagePath" alt="@rpt.FoodListing.Title" style="width:58px;height:58px;border-radius:10px;object-fit:cover;" />
+                        <div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <strong>@rpt.FoodListing.Title</strong>
+                                <span class="fr-badge fr-badge-amber">Reported</span>
+                            </div>
+                            <div style="font-size:0.82rem;color:var(--fr-text-secondary);margin-top:2px;">
+                                @(rpt.FoodListing.Shopkeeper.ShopName ?? rpt.FoodListing.Shopkeeper.FullName) &bull; Reported by @rpt.Reporter.FullName
+                            </div>
+                            <div style="font-size:0.82rem;color:var(--fr-amber-dark);font-weight:600;margin-top:4px;">
+                                Reason: @rpt.Reason
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <form asp-action="ApproveReport" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="reportId" value="@rpt.Id" />
+                            <button type="submit" class="fr-btn fr-btn-primary fr-btn-sm">Approve Listing</button>
+                        </form>
+                        <form asp-action="RemoveListing" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="listingId" value="@rpt.FoodListingId" />
+                            <button type="submit" class="fr-btn fr-btn-danger fr-btn-sm">Remove Listing</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        }
+    </section>
+
+    <!-- User Management Table -->
+    <section class="fr-panel">
+        <div class="fr-panel-header">
+            <div>
+                <h2 class="fr-heading-md">User &amp; Shopkeeper Management</h2>
+                <p class="fr-text-muted" style="font-size:0.86rem;">Enable or disable customer and shopkeeper accounts.</p>
+            </div>
+            <form method="get" asp-action="Index" style="display:flex;gap:10px;flex-wrap:wrap;">
+                <input type="search" name="userSearch" value="@Model.UserSearch" class="fr-input" placeholder="Search name, email, or shop..." style="width:220px;" />
+                <select name="userRole" class="fr-select" style="width:160px;" onchange="this.form.submit()">
+                    <option value="All" selected="@(Model.UserRoleFilter == "All")">All Roles</option>
+                    <option value="Customer" selected="@(Model.UserRoleFilter == "Customer")">Customers</option>
+                    <option value="Shopkeeper" selected="@(Model.UserRoleFilter == "Shopkeeper")">Shopkeepers</option>
+                </select>
+                <button type="submit" class="fr-btn fr-btn-secondary fr-btn-sm">Search</button>
+            </form>
+        </div>
+
+        @if (!Model.Users.Any())
+        {
+            <div class="fr-empty-state">
+                <p>No registered customers or shopkeepers found.</p>
+            </div>
+        }
+        else
+        {
+            <div class="fr-table-wrap">
+                <table class="fr-table">
+                    <thead>
+                        <tr>
+                            <th>Account</th>
+                            <th>Role</th>
+                            <th>Shop / Address</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model.Users)
+                        {
+                            <tr>
+                                <td>
+                                    <div style="font-weight:700;">@u.FullName</div>
+                                    <div style="font-size:0.78rem;color:var(--fr-text-muted);">@u.Email</div>
+                                </td>
+                                <td>
+                                    <span class="fr-badge @(u.Role == FoodConstants.Roles.Shopkeeper ? "fr-badge-blue" : "fr-badge-muted")">@u.Role</span>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(u.ShopName))
+                                    {
+                                        <strong>@u.ShopName</strong>
+                                        <div style="font-size:0.76rem;color:var(--fr-text-muted);">@u.ShopAddress</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="fr-text-muted">Customer Account</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="fr-badge @(u.IsActive ? "fr-badge-emerald" : "fr-badge-red")">
+                                        @(u.IsActive ? "Active" : "Disabled")
+                                    </span>
+                                </td>
+                                <td>
+                                    <form asp-action="ToggleUserStatus" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <button type="submit" class="fr-btn @(u.IsActive ? "fr-btn-danger" : "fr-btn-outline-emerald") fr-btn-sm">
+                                            @(u.IsActive ? "Disable Account" : "Enable Account")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <!-- Active Food Listings Monitor -->
+    <section class="fr-panel">
+        <div class="fr-panel-header">
+            <div>
+                <h2 class="fr-heading-md">Active Food Listings Monitor</h2>
+                <p class="fr-text-muted" style="font-size:0.86rem;">Review all non-removed listings across partner shops.</p>
+            </div>
+        </div>
+
+        @if (!Model.ActiveListings.Any())
+        {
+            <div class="fr-empty-state">
+                <p>No food listings in database yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="fr-table-wrap">
+                <table class="fr-table">
+                    <thead>
+                        <tr>
+                            <th>Listing &amp; Shop</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Qty Left</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.ActiveListings)
+                        {
+                            <tr>
+                                <td>
+                                    <div style="font-weight:700;">@item.Title</div>
+                                    <div style="font-size:0.78rem;color:var(--fr-text-muted);">@(item.Shopkeeper.ShopName ?? item.Shopkeeper.FullName)</div>
+                                </td>
+                                <td>@item.Category</td>
+                                <td>
+                                    Rs. @item.DiscountedPrice.ToString("N0")
+                                    <span class="fr-price-orig">Rs. @item.OriginalPrice.ToString("N0")</span>
+                                </td>
+                                <td>@item.AvailableQuantity / @item.TotalQuantity</td>
+                                <td>@item.PickupDeadline.ToString("dd MMM, hh:mm tt")</td>
+                                <td><span class="fr-badge fr-badge-emerald">@item.Status</span></td>
+                                <td>
+                                    <form asp-action="RemoveListing" method="post" onsubmit="return confirm('Remove this listing from the marketplace?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="listingId" value="@item.Id" />
+                                        <button type="submit" class="fr-btn fr-btn-danger fr-btn-sm">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof Chart === 'undefined') return;
+
+            const growthCanvas = document.getElementById('frAdminGrowthChart');
+            if (growthCanvas) {
+                new Chart(growthCanvas, {
+                    type: 'line',
+                    data: {
+                        labels: @Html.Raw(growthLabels),
+                        datasets: [{
+                            label: 'Meals Rescued',
+                            data: @Html.Raw(growthData),
+                            borderColor: '#16A34A',
+                            backgroundColor: 'rgba(22, 163, 74, 0.14)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.35
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1F5F9' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+
+            const catCanvas = document.getElementById('frAdminCategoryChart');
+            if (catCanvas) {
+                new Chart(catCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: @Html.Raw(catLabels),
+                        datasets: [{
+                            data: @Html.Raw(catData),
+                            backgroundColor: ['#16A34A', '#F59E0B', '#2563EB', '#EC4899', '#8B5CF6'],
+                            borderWidth: 2,
+                            borderColor: '#FFFFFF'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } },
+                        cutout: '62%'
+                    }
+                });
+            }
+        });
+    </script>
+}
