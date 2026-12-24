@@ -19,7 +19,7 @@
             <div class="fr-badge fr-badge-blue" style="margin-bottom:8px;">Platform Governance &amp; Moderation</div>
             <h1 class="fr-heading-lg">Admin Analytics &amp; Moderation Console</h1>
             <p class="fr-text-muted" style="font-size:0.92rem;margin-top:4px;">
-                Live SQL Server analytics, user account activation controls, and reported listing moderation.
+                Live platform analytics, user account activation controls, and reported listing moderation.
             </p>
         </div>
     </div>
@@ -293,8 +293,8 @@
                         datasets: [{
                             label: 'Meals Rescued',
                             data: @Html.Raw(growthData),
-                            borderColor: '#16A34A',
-                            backgroundColor: 'rgba(22, 163, 74, 0.14)',
+                            borderColor: '#113C2E',
+                            backgroundColor: 'rgba(17, 60, 46, 0.12)',
                             borderWidth: 3,
                             fill: true,
                             tension: 0.35
@@ -305,7 +305,7 @@
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1F5F9' } },
+                            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EAE3D2' } },
                             x: { grid: { display: false } }
                         }
                     }
@@ -320,9 +320,9 @@
                         labels: @Html.Raw(catLabels),
                         datasets: [{
                             data: @Html.Raw(catData),
-                            backgroundColor: ['#16A34A', '#F59E0B', '#2563EB', '#EC4899', '#8B5CF6'],
+                            backgroundColor: ['#113C2E', '#C98E2B', '#1D4E5F', '#8A6D46', '#B83A2D'],
                             borderWidth: 2,
-                            borderColor: '#FFFFFF'
+                            borderColor: '#FBF8F1'
                         }]
                     },
                     options: {

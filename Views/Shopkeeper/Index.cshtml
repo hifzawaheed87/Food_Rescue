@@ -61,7 +61,7 @@
         <div class="fr-panel-header">
             <div>
                 <h2 class="fr-heading-md">Weekly Rescued Food Stats</h2>
-                <p class="fr-text-muted" style="font-size:0.85rem;">Completed pickups over the last 7 days from SQL Server</p>
+                <p class="fr-text-muted" style="font-size:0.85rem;">Completed pickups over the last 7 days</p>
             </div>
         </div>
         <div class="fr-chart-wrap">
@@ -195,7 +195,7 @@
                                 <td><strong>@item.AvailableQuantity</strong> / @item.TotalQuantity</td>
                                 <td>
                                     <div>@item.PickupDeadline.ToString("dd MMM, hh:mm tt")</div>
-                                    <div style="font-size:0.78rem;color:var(--fr-text-muted);" data-deadline-iso="@item.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")"></div>
+                                    <div style="font-size:0.78rem;color:var(--fr-text-muted);" data-deadline-iso="@item.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")" data-keep-expired="true"></div>
                                 </td>
                                 <td><span class="fr-badge @stClass">@item.Status</span></td>
                                 <td>
@@ -229,8 +229,8 @@
                     datasets: [{
                         label: 'Meals Rescued',
                         data: @Html.Raw(chartData),
-                        backgroundColor: '#16A34A',
-                        borderRadius: 8,
+                        backgroundColor: '#113C2E',
+                        borderRadius: 10,
                         maxBarThickness: 42
                     }]
                 },
@@ -239,7 +239,7 @@
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F1F5F9' } },
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EAE3D2' } },
                         x: { grid: { display: false } }
                     }
                 }

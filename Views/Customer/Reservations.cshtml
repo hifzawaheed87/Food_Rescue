@@ -64,7 +64,7 @@
                         <div><strong>Address:</strong> @res.FoodListing.Shopkeeper.ShopAddress</div>
                         <div>
                             <strong>Pickup Deadline:</strong> @res.FoodListing.PickupDeadline.ToString("hh:mm tt")
-                            (<span data-deadline-iso="@res.FoodListing.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")">Active</span>)
+                            (<span data-deadline-iso="@res.FoodListing.PickupDeadline.ToString("yyyy-MM-ddTHH:mm:ss")" data-keep-expired="true">Active</span>)
                         </div>
                         <div><strong>Payment:</strong> Cash at Counter &mdash; <strong class="fr-text-emerald">Rs. @res.TotalCashDue.ToString("N0")</strong></div>
                     </div>

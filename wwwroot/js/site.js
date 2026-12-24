@@ -1,6 +1,6 @@
 /* ==========================================================================
-   FoodRescue — Client UI Enhancements (Zero Mock Data / Zero Fake State)
-   Handles countdown timers, OTP inputs, reservation modal stepper, and previews
+   FoodRescue — Client UI Enhancements
+   Splash fan interactivity, auto-hiding countdown timers, OTP inputs & modals
    ========================================================================== */
 
 (function (window, document) {
@@ -8,7 +8,7 @@
 
   function formatCountdown(deadlineMs) {
     const diff = deadlineMs - Date.now();
-    if (diff <= 0) return { expired: true, urgent: false, text: 'Expired' };
+    if (diff <= 0) return { expired: true, urgent: false, text: '00:00' };
 
     const totalSec = Math.floor(diff / 1000);
     const hrs = Math.floor(totalSec / 3600);
@@ -19,32 +19,143 @@
     return {
       expired: false,
       urgent: diff <= 45 * 60 * 1000,
-      text: hrs > 0 ? `${hrs}h ${pad(mins)}m ${pad(secs)}s left` : `${pad(mins)}m ${pad(secs)}s left`
+      text: hrs > 0 ? `${hrs}h ${pad(mins)}m ${pad(secs)}s` : `${pad(mins)}:${pad(secs)}`
     };
   }
 
+  function hideExpiredCard(node) {
+    // Only auto-hide marketplace food cards and hero preview items
+    // (keep management tables and reservation history visible).
+    const card = node.closest('[data-auto-hide="true"], .fr-food-card, .fr-phone-item');
+    if (!card || card.dataset.expiryRemoved === 'true') return;
+
+    card.dataset.expiryRemoved = 'true';
+    card.classList.add('is-hiding');
+    window.setTimeout(() => {
+      card.remove();
+      const phoneList = document.querySelector('.fr-phone-list');
+      if (phoneList && phoneList.querySelectorAll('.fr-phone-item').length === 0) {
+        if (!phoneList.querySelector('.fr-phone-empty')) {
+          const empty = document.createElement('div');
+          empty.className = 'fr-phone-empty';
+          empty.textContent = 'All closing deals have ended. Check back soon!';
+          phoneList.appendChild(empty);
+        }
+      }
+    }, 320);
+  }
+
   function initCountdowns() {
-    const nodes = document.querySelectorAll('[data-deadline-iso]');
+    const nodes = Array.from(document.querySelectorAll('[data-deadline-iso]'));
     if (!nodes.length) return;
 
     function tick() {
       nodes.forEach((node) => {
+        if (!document.body.contains(node)) return;
         const ms = Date.parse(node.getAttribute('data-deadline-iso'));
         if (Number.isNaN(ms)) return;
+
         const info = formatCountdown(ms);
-        node.textContent = info.text;
+        if (info.expired) {
+          node.textContent = 'Expired';
+          if (node.dataset.badgeDynamic === 'true') {
+            node.classList.remove('fr-badge-urgent', 'fr-badge-emerald');
+            node.classList.add('fr-badge-red');
+          }
+          if (node.dataset.keepExpired !== 'true') {
+            hideExpiredCard(node);
+          }
+          return;
+        }
+
+        node.textContent = info.text + (node.dataset.compactTimer === 'true' ? '' : ' left');
 
         if (node.dataset.badgeDynamic === 'true') {
           node.classList.remove('fr-badge-urgent', 'fr-badge-red', 'fr-badge-emerald');
-          if (info.expired) node.classList.add('fr-badge-red');
-          else if (info.urgent) node.classList.add('fr-badge-urgent');
+          if (info.urgent) node.classList.add('fr-badge-urgent');
           else node.classList.add('fr-badge-emerald');
         }
       });
     }
 
     tick();
-    setInterval(tick, 1000);
+    window.setInterval(tick, 1000);
+  }
+
+  function initSplashOverlay() {
+    const splash = document.getElementById('frSplashOverlay');
+    if (!splash) return;
+
+    const SPLASH_KEY = 'fr_splash_seen';
+    const enterBtn = document.getElementById('frSplashEnterBtn');
+    const stage = document.getElementById('frSplashStage');
+    const cards = Array.from(splash.querySelectorAll('.fr-fan-card'));
+
+    // Skip splash if already visited in this browser session
+    try {
+      if (window.sessionStorage.getItem(SPLASH_KEY) === '1') {
+        splash.remove();
+        document.body.classList.remove('fr-splash-locked');
+        return;
+      }
+    } catch (_) {
+      // Ignore storage errors in restricted browsing modes
+    }
+
+    document.body.classList.add('fr-splash-locked');
+
+    function dismissSplash() {
+      try {
+        window.sessionStorage.setItem(SPLASH_KEY, '1');
+      } catch (_) {}
+      splash.classList.add('is-leaving');
+      document.body.classList.remove('fr-splash-locked');
+      window.setTimeout(() => splash.remove(), 700);
+    }
+
+    if (enterBtn) {
+      enterBtn.addEventListener('click', dismissSplash);
+    }
+
+    // Subtle cursor tilt & lift on fan cards
+    if (stage && cards.length) {
+      cards.forEach((card) => {
+        card.addEventListener('mouseenter', () => {
+          card.classList.add('is-active');
+        });
+
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          const tiltY = x * 14;
+          const tiltX = -y * 12;
+          card.style.transform = `translateY(-22px) rotate(0deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(1.1)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.classList.remove('is-active');
+          card.style.transform = '';
+        });
+      });
+
+      // Gentle horizontal parallax across the whole stage
+      stage.addEventListener('mousemove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        cards.forEach((card, idx) => {
+          if (card.classList.contains('is-active')) return;
+          const depth = (idx - 2) * 5;
+          card.style.marginLeft = `${-22 + nx * depth * 0.4}px`;
+        });
+      });
+
+      stage.addEventListener('mouseleave', () => {
+        cards.forEach((card) => {
+          card.style.marginLeft = '';
+        });
+      });
+    }
   }
 
   function initMobileNav() {
@@ -216,6 +327,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    initSplashOverlay();
     initMobileNav();
     initCountdowns();
     initOtpSixBoxes();

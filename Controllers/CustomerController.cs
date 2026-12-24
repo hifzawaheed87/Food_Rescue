@@ -138,9 +138,22 @@ public class CustomerController : Controller
         };
 
         _db.Reservations.Add(reservation);
+
+        // SQL Server triggers (trg_AfterReservationInsert) do not run on SQLite,
+        // so decrement AvailableQuantity and mark SoldOut in application code when not on SQL Server.
+        if (!_db.Database.IsSqlServer())
+        {
+            listing.AvailableQuantity -= model.Quantity;
+            if (listing.AvailableQuantity <= 0)
+            {
+                listing.AvailableQuantity = 0;
+                listing.Status = FoodConstants.ListingStatus.SoldOut;
+            }
+        }
+
         try
         {
-            // trg_AfterReservationInsert decrements AvailableQuantity & sets SoldOut if 0
+            // trg_AfterReservationInsert decrements AvailableQuantity & sets SoldOut if 0 on SQL Server
             await _db.SaveChangesAsync();
             TempData["SuccessMessage"] = $"Reserved {model.Quantity}x {listing.Title}! Your 4-Digit Pickup OTP is {pickupOtp}. Pay Rs. {reservation.TotalCashDue:N0} cash at the counter.";
         }
@@ -189,6 +202,7 @@ public class CustomerController : Controller
         if (user == null) return Challenge();
 
         var reservation = await _db.Reservations
+            .Include(r => r.FoodListing)
             .FirstOrDefaultAsync(r => r.Id == id && r.CustomerId == user.Id);
 
         if (reservation == null || reservation.Status != FoodConstants.ReservationStatus.PendingPickup)
@@ -198,6 +212,22 @@ public class CustomerController : Controller
         }
 
         reservation.Status = FoodConstants.ReservationStatus.Cancelled;
+
+        // SQL Server triggers (trg_AfterReservationStatusUpdate) do not run on SQLite,
+        // so restore AvailableQuantity and reactivate SoldOut listings in application code.
+        if (!_db.Database.IsSqlServer())
+        {
+            reservation.FoodListing.AvailableQuantity = Math.Min(
+                reservation.FoodListing.TotalQuantity,
+                reservation.FoodListing.AvailableQuantity + reservation.QuantityReserved);
+
+            if (reservation.FoodListing.Status == FoodConstants.ListingStatus.SoldOut
+                && reservation.FoodListing.PickupDeadline > DateTime.Now)
+            {
+                reservation.FoodListing.Status = FoodConstants.ListingStatus.Active;
+            }
+        }
+
         // trg_AfterReservationStatusUpdate restores AvailableQuantity in SQL Server
         await _db.SaveChangesAsync();
 

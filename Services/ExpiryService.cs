@@ -46,9 +46,18 @@ public class ExpiryService : IExpiryService
 
         if (expiredReservations.Count > 0)
         {
+            bool useAppStockLogic = !_db.Database.IsSqlServer();
             foreach (var res in expiredReservations)
             {
                 res.Status = FoodConstants.ReservationStatus.Expired;
+
+                // SQL Server triggers (trg_AfterReservationStatusUpdate) do not run on SQLite
+                if (useAppStockLogic)
+                {
+                    res.FoodListing.AvailableQuantity = Math.Min(
+                        res.FoodListing.TotalQuantity,
+                        res.FoodListing.AvailableQuantity + res.QuantityReserved);
+                }
             }
         }
 
