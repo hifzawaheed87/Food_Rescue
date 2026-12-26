@@ -1,23 +1,19 @@
 @model HomeIndexViewModel
 @using FoodRescue.Models
-@using System.IO
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{
     ViewData["Title"] = "Reserve Surplus Food & Pick Up In-Store";
 
-    // Gather real food photos from wwwroot/uploads/foods/ for the splash fan showcase
-    var uploadsDir = System.IO.Path.Combine(Env.WebRootPath, "uploads", "foods");
-    var validExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
-    var fanImages = Directory.Exists(uploadsDir)
-        ? Directory.GetFiles(uploadsDir)
-            .Where(f => validExtensions.Contains(System.IO.Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
-            .OrderBy(f => f)
-            .Take(5)
-            .Select(f => "/uploads/foods/" + System.IO.Path.GetFileName(f))
-            .ToList()
-        : new List<string>();
-
-    var fallbackLabels = new[] { "Fresh Bakery", "Warm Meals", "Cafe Boxes", "Daily Treats", "Local Kitchens" };
+    // 7 distinct food category showcase cards for the fanned splash arc
+    var splashCards = new[]
+    {
+        new { Label = "Groceries", Image = "https://images.unsplash.com/photo-1664240565045-a7f5bfc4bc68?auto=format&fit=crop&w=600&q=80", Alt = "Fresh groceries and produce basket" },
+        new { Label = "Dairy",     Image = "https://images.pexels.com/photos/248412/pexels-photo-248412.jpeg?auto=compress&cs=tinysrgb&w=600", Alt = "Fresh milk and dairy products" },
+        new { Label = "Bakery",    Image = "https://images.unsplash.com/photo-1542691505-5599a182d9c7?auto=format&fit=crop&w=600&q=80", Alt = "Artisan bread and bakery pastries" },
+        new { Label = "Fast Food", Image = "https://images.unsplash.com/photo-1639020715088-e7afebe6cb25?auto=format&fit=crop&w=720&q=80", Alt = "Crispy burger with melted cheese" },
+        new { Label = "Meals",     Image = "https://images.unsplash.com/photo-1630409346824-4f0e7b080087?auto=format&fit=crop&w=600&q=80", Alt = "Warm freshly cooked biryani meal" },
+        new { Label = "Pasta",     Image = "https://images.unsplash.com/photo-1751022910692-d0a1c3198d52?auto=format&fit=crop&w=600&q=80", Alt = "Pasta in tomato sauce with basil" },
+        new { Label = "Desserts",  Image = "https://images.unsplash.com/photo-1564844536308-75c540dbf14e?auto=format&fit=crop&w=600&q=80", Alt = "Rich chocolate cake slice dessert" }
+    };
 
     // Populate right-side "ENDING SOON" card with real DB listings ordered by soonest deadline
     var endingSoonItems = Model.Listings
@@ -32,29 +28,30 @@
 
 <!-- Animated Welcome / Splash Intro Overlay (first visit per session) -->
 <div id="frSplashOverlay" class="fr-splash" role="dialog" aria-modal="true" aria-label="Welcome to FoodRescue">
-    <div class="fr-splash-brand">
-        <span class="fr-brand-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
-                <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-            </svg>
-        </span>
-        <span>FoodRescue</span>
+    <div class="fr-splash-header">
+        <div class="fr-splash-brand">
+            <span class="fr-brand-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                </svg>
+            </span>
+            <span>FoodRescue</span>
+        </div>
+        <p class="fr-splash-tagline">Rescue delicious surplus food, half the price, zero waste.</p>
     </div>
 
-    <div id="frSplashStage" class="fr-splash-stage" aria-label="Fresh surplus food gallery">
-        @for (int i = 0; i < 5; i++)
+    <div id="frSplashStage" class="fr-splash-stage" aria-label="Fresh surplus food categories gallery">
+        @for (int i = 0; i < splashCards.Length; i++)
         {
-            string? imgUrl = i < fanImages.Count ? fanImages[i] : null;
-            <div class="fr-fan-card" data-pos="@i">
-                @if (!string.IsNullOrEmpty(imgUrl))
-                {
-                    <img src="@imgUrl" alt="Surplus food showcase @(i + 1)" />
-                }
-                else
-                {
-                    <div class="fr-fan-card-fallback">@fallbackLabels[i]</div>
-                }
+            var card = splashCards[i];
+            <div class="fr-fan-card" data-pos="@i" tabindex="0" aria-label="@card.Label">
+                <img src="@card.Image"
+                     alt="@card.Alt"
+                     loading="eager"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';" />
+                <div class="fr-fan-card-fallback" style="display:none;">@card.Label</div>
+                <span class="fr-fan-label">@card.Label</span>
             </div>
         }
     </div>
@@ -64,13 +61,14 @@
             <span>Enter Marketplace</span>
             <span aria-hidden="true">&rarr;</span>
         </button>
+        <p class="fr-splash-subtext">Explore daily surplus from neighborhood kitchens &bull; Lahore</p>
     </div>
 </div>
 
 <!-- Hero Section (2-Column Split) -->
 <section class="fr-hero">
     <div class="fr-container fr-hero-grid">
-        <div>
+        <div class="fr-hero-copy">
             <div class="fr-hero-eyebrow">
                 <span class="fr-hero-eyebrow-dot" aria-hidden="true"></span>
                 <span>Fresh surplus &bull; Lahore</span>
@@ -102,8 +100,9 @@
             </div>
 
             <div class="fr-hero-ctas">
-                <a href="#marketplace" class="fr-btn fr-btn-primary fr-btn-lg">
-                    Browse Available Food &rarr;
+                <a href="#marketplace" class="fr-btn fr-btn-primary fr-btn-lg fr-btn-arrow">
+                    <span>Browse Available Food</span>
+                    <span class="fr-arrow" aria-hidden="true">&rarr;</span>
                 </a>
                 <a asp-controller="Account" asp-action="Register" asp-route-role="Shopkeeper" class="fr-btn fr-btn-secondary fr-btn-lg">
                     Partner Your Shop
@@ -111,11 +110,15 @@
             </div>
         </div>
 
-        <!-- Right Column: Elevated App / Phone Preview Card with Live "ENDING SOON" -->
+        <!-- Right Column: Elevated App / Phone Preview Mockup Card -->
         <div class="fr-phone-wrap">
             <div class="fr-phone-card">
                 <div class="fr-phone-toast">
-                    @(topDiscount > 0 ? $"Up to {topDiscount}% off today" : "Fresh drops daily")
+                    @(topDiscount > 0 ? $"{topDiscount}% OFF" : "50% OFF")
+                </div>
+
+                <div class="fr-phone-topbar" aria-hidden="true">
+                    <span class="fr-phone-notch"></span>
                 </div>
 
                 <form method="get" asp-controller="Home" asp-action="Index" asp-fragment="marketplace" class="fr-phone-search">
@@ -130,7 +133,7 @@
                         <span class="fr-pulse-dot" aria-hidden="true"></span>
                         Ending Soon
                     </span>
-                    <a href="#marketplace" style="font-size:0.78rem;font-weight:600;color:var(--fr-green);">See all &rarr;</a>
+                    <a href="#marketplace" class="fr-phone-seeall">See all &rarr;</a>
                 </div>
 
                 <div class="fr-phone-list">
@@ -147,9 +150,9 @@
                             <div class="fr-phone-item" data-auto-hide="true">
                                 <img class="fr-phone-thumb" src="@item.ImagePath" alt="@item.Title" />
                                 <div class="fr-phone-info">
-                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                                    <div class="fr-phone-title-row">
                                         <div class="fr-phone-title">@item.Title</div>
-                                        <span class="fr-badge fr-badge-amber" style="padding:2px 7px;font-size:0.68rem;">-@item.DiscountPercent%</span>
+                                        <span class="fr-badge fr-badge-amber fr-phone-discount">-@item.DiscountPercent%</span>
                                     </div>
                                     <div class="fr-phone-shop">@(item.Shopkeeper.ShopName ?? item.Shopkeeper.FullName) &bull; @item.AvailableQuantity left</div>
                                     <div class="fr-phone-meta">
@@ -165,9 +168,13 @@
                 </div>
 
                 <div class="fr-phone-float-badge">
-                    <span><strong>@Model.Listings.Count</strong> live deals</span>
-                    <span style="opacity:0.45;">&bull;</span>
-                    <span><strong>@Model.TotalMealsRescued</strong> meals saved</span>
+                    <span class="fr-phone-leaf" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                        </svg>
+                    </span>
+                    <span><strong>42kg</strong> food saved this week</span>
                 </div>
             </div>
         </div>
@@ -175,12 +182,12 @@
 </section>
 
 <!-- Live Surplus Food Marketplace -->
-<section id="marketplace" class="fr-section">
+<section id="marketplace" class="fr-section fr-marketplace-section">
     <div class="fr-container">
-        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:24px;">
+        <div class="fr-section-header">
             <div>
                 <h2 class="fr-heading-lg">Live Surplus Food Marketplace</h2>
-                <p class="fr-text-muted" style="margin-top:6px;">
+                <p class="fr-section-subtitle">
                     @Model.Listings.Count active listing@(Model.Listings.Count == 1 ? "" : "s") sorted by nearest pickup deadline
                 </p>
             </div>
@@ -249,57 +256,126 @@
 <!-- How Every Pickup Works -->
 <section id="how-it-works" class="fr-section fr-steps-section">
     <div class="fr-container">
-        <div style="text-align:center;max-width:600px;margin:0 auto;">
+        <div class="fr-steps-head fr-reveal">
             <span class="fr-badge fr-badge-amber">Simple In-Store Pickup</span>
             <h2 class="fr-heading-lg" style="margin-top:12px;">How every pickup works</h2>
-            <p class="fr-text-muted" style="margin-top:8px;">
+            <p class="fr-section-subtitle">
                 No delivery riders, no online card fees &mdash; just fresh surplus food reserved directly from neighborhood kitchens.
             </p>
         </div>
 
         <div class="fr-steps-grid">
-            <div class="fr-step-card">
-                <div class="fr-step-num">1</div>
-                <h3 class="fr-heading-md">1. Reserve a box</h3>
-                <p class="fr-text-muted" style="margin-top:10px;font-size:0.93rem;">
+            <article class="fr-step-card fr-reveal" data-reveal-delay="0">
+                <div class="fr-step-top">
+                    <div class="fr-step-num">1</div>
+                    <span class="fr-step-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                            <path d="M3 6h18" />
+                            <path d="M16 10a4 4 0 0 1-8 0" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="fr-step-accent" aria-hidden="true"></div>
+                <h3 class="fr-heading-md">Reserve a box</h3>
+                <p class="fr-step-desc">
                     Browse discounted surplus batches added by local bakeries and cafes, and lock in your portions before the countdown ends.
                 </p>
-            </div>
+            </article>
 
-            <div class="fr-step-card">
-                <div class="fr-step-num">2</div>
-                <h3 class="fr-heading-md">2. Get your pickup code</h3>
-                <p class="fr-text-muted" style="margin-top:10px;font-size:0.93rem;">
+            <article class="fr-step-card fr-reveal" data-reveal-delay="110">
+                <div class="fr-step-top">
+                    <div class="fr-step-num">2</div>
+                    <span class="fr-step-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="10" rx="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            <circle cx="12" cy="16" r="1" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="fr-step-accent" aria-hidden="true"></div>
+                <h3 class="fr-heading-md">Get your pickup code</h3>
+                <p class="fr-step-desc">
                     Receive an instant 4-digit Pickup OTP linked to your reservation and shop counter address &mdash; no app install required.
                 </p>
-            </div>
+            </article>
 
-            <div class="fr-step-card">
-                <div class="fr-step-num">3</div>
-                <h3 class="fr-heading-md">3. Show code, pay cash</h3>
-                <p class="fr-text-muted" style="margin-top:10px;font-size:0.93rem;">
+            <article class="fr-step-card fr-reveal" data-reveal-delay="220">
+                <div class="fr-step-top">
+                    <div class="fr-step-num">3</div>
+                    <span class="fr-step-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="6" width="20" height="12" rx="2" />
+                            <circle cx="12" cy="12" r="2.5" />
+                            <path d="M6 12h.01M18 12h.01" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="fr-step-accent" aria-hidden="true"></div>
+                <h3 class="fr-heading-md">Show code, pay cash</h3>
+                <p class="fr-step-desc">
                     Walk up to the counter before closing, share your 4-digit code with staff, pay cash in person, and enjoy your food.
                 </p>
-            </div>
+            </article>
         </div>
     </div>
 </section>
 
-<!-- For Businesses Banner -->
-<section id="for-businesses" class="fr-section">
+<!-- For Businesses Partner Split Banner -->
+<section id="for-businesses" class="fr-section fr-partner-section">
     <div class="fr-container">
-        <div class="fr-business-banner">
-            <div>
-                <span class="fr-badge fr-badge-amber">For Local Bakeries, Cafes &amp; Restaurants</span>
-                <h2 class="fr-heading-lg" style="color:#FBF8F1;margin-top:14px;">Turn End-of-Day Surplus Into Recovered Revenue</h2>
-                <p>
+        <div class="fr-business-banner fr-reveal">
+            <div class="fr-partner-left">
+                <span class="fr-partner-eyebrow">For Local Businesses</span>
+                <h2 class="fr-heading-lg fr-partner-heading">
+                    Turn End-of-Day Surplus Into Recovered Revenue
+                </h2>
+                <p class="fr-partner-desc">
                     List surplus food batches with real photos, welcome walk-in customers with 4-digit OTP cash verification, and eliminate daily kitchen waste.
                 </p>
+                <div class="fr-partner-cta">
+                    <a asp-controller="Account" asp-action="Register" asp-route-role="Shopkeeper" class="fr-btn fr-btn-primary fr-btn-lg fr-btn-arrow">
+                        <span>Partner Your Shop</span>
+                        <span class="fr-arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
             </div>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;">
-                <a asp-controller="Account" asp-action="Register" asp-route-role="Shopkeeper" class="fr-btn fr-btn-gold fr-btn-lg">
-                    Partner Your Shop &rarr;
-                </a>
+
+            <div class="fr-partner-right">
+                <div class="fr-partner-benefit fr-reveal" data-reveal-delay="80">
+                    <span class="fr-partner-icon fr-partner-icon-rs" aria-hidden="true">Rs</span>
+                    <div>
+                        <div class="fr-partner-benefit-title">0% Listing Fee</div>
+                        <div class="fr-partner-benefit-sub">Keep what you earn</div>
+                    </div>
+                </div>
+
+                <div class="fr-partner-benefit fr-reveal" data-reveal-delay="180">
+                    <span class="fr-partner-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="10" rx="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="fr-partner-benefit-title">4-Digit OTP</div>
+                        <div class="fr-partner-benefit-sub">Simple cash pickup</div>
+                    </div>
+                </div>
+
+                <div class="fr-partner-benefit fr-reveal" data-reveal-delay="280">
+                    <span class="fr-partner-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="fr-partner-benefit-title">Zero Waste</div>
+                        <div class="fr-partner-benefit-sub">Help your neighborhood</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

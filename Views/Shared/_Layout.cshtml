@@ -19,23 +19,17 @@
             "Cash on pickup – zero delivery fees",
             "Verified neighborhood kitchens only",
             "No app install needed",
-            "Everything under Rs 100"
+            "Save 40% to 70% on local favorites"
         };
+
+        var currentUserName = User.Identity?.Name ?? "";
+        var avatarInitial = !string.IsNullOrWhiteSpace(currentUserName)
+            ? char.ToUpperInvariant(currentUserName.Trim()[0]).ToString()
+            : "U";
+        var currentUserRole = User.IsInRole(FoodConstants.Roles.Admin)
+            ? "Admin"
+            : (User.IsInRole(FoodConstants.Roles.Shopkeeper) ? "Shopkeeper" : "Customer");
     }
-    <div class="fr-marquee" aria-label="Announcements">
-        <div class="fr-marquee-track">
-            @for (int copy = 0; copy < 2; copy++)
-            {
-                foreach (var msg in marqueeMessages)
-                {
-                    <span class="fr-marquee-item">
-                        <span>@msg</span>
-                        <span class="fr-marquee-dot" aria-hidden="true"></span>
-                    </span>
-                }
-            }
-        </div>
-    </div>
 
     <header class="fr-navbar">
         <div class="fr-container fr-navbar-inner">
@@ -83,7 +77,39 @@
             <div class="fr-nav-actions">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <span class="fr-text-muted" style="font-size:0.84rem;font-weight:600;">@User.Identity.Name</span>
+                    <div class="fr-avatar-wrap">
+                        <button type="button"
+                                id="frAvatarBtn"
+                                class="fr-avatar-btn"
+                                title="@currentUserName (@currentUserRole)"
+                                aria-label="Account info for @currentUserName"
+                                aria-haspopup="true"
+                                aria-expanded="false"
+                                aria-controls="frAvatarMenu">
+                            @avatarInitial
+                        </button>
+                        <div id="frAvatarMenu" class="fr-avatar-menu" role="menu">
+                            <div class="fr-avatar-menu-head">
+                                <span class="fr-avatar-badge">@currentUserRole</span>
+                                <div class="fr-avatar-email">@currentUserName</div>
+                            </div>
+                            <div class="fr-avatar-menu-links">
+                                @if (User.IsInRole(FoodConstants.Roles.Customer))
+                                {
+                                    <a asp-controller="Customer" asp-action="Index" class="fr-avatar-link" role="menuitem">Customer Portal</a>
+                                    <a asp-controller="Customer" asp-action="Reservations" class="fr-avatar-link" role="menuitem">My Reservations</a>
+                                }
+                                else if (User.IsInRole(FoodConstants.Roles.Shopkeeper))
+                                {
+                                    <a asp-controller="Shopkeeper" asp-action="Index" class="fr-avatar-link" role="menuitem">Shopkeeper Dashboard</a>
+                                }
+                                else if (User.IsInRole(FoodConstants.Roles.Admin))
+                                {
+                                    <a asp-controller="Admin" asp-action="Index" class="fr-avatar-link" role="menuitem">Admin Console</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
                     <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
                         <button type="submit" class="fr-btn fr-btn-secondary fr-btn-sm">Log out</button>
                     </form>
@@ -96,6 +122,21 @@
             </div>
         </div>
     </header>
+
+    <div class="fr-marquee" aria-label="Announcements">
+        <div class="fr-marquee-track">
+            @for (int copy = 0; copy < 2; copy++)
+            {
+                foreach (var msg in marqueeMessages)
+                {
+                    <span class="fr-marquee-item">
+                        <span>@msg</span>
+                        <span class="fr-marquee-dot" aria-hidden="true"></span>
+                    </span>
+                }
+            }
+        </div>
+    </div>
 
     <main class="fr-main">
         <div class="fr-container">
@@ -118,8 +159,8 @@
 
     <footer class="fr-footer">
         <div class="fr-container fr-footer-inner">
-            <a asp-controller="Home" asp-action="Index" class="fr-brand" style="font-size:1.15rem;">
-                <span class="fr-brand-icon" style="width:32px;height:32px;border-radius:10px;" aria-hidden="true">
+            <a asp-controller="Home" asp-action="Index" class="fr-brand fr-footer-brand">
+                <span class="fr-brand-icon fr-footer-brand-icon" aria-hidden="true">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
                         <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
@@ -128,14 +169,17 @@
                 <span>FoodRescue</span>
             </a>
 
-            <div class="fr-footer-links">
+            <nav class="fr-footer-links" aria-label="Footer navigation">
                 <a asp-controller="Home" asp-action="Index" asp-fragment="marketplace">Browse Food</a>
+                <span class="fr-footer-dot" aria-hidden="true"></span>
                 <a asp-controller="Home" asp-action="Index" asp-fragment="how-it-works">How It Works</a>
+                <span class="fr-footer-dot" aria-hidden="true"></span>
                 <a asp-controller="Account" asp-action="Register" asp-route-role="Shopkeeper">Partner Your Shop</a>
+                <span class="fr-footer-dot" aria-hidden="true"></span>
                 <a asp-controller="Account" asp-action="Login">Sign In</a>
-            </div>
+            </nav>
 
-            <div class="fr-text-muted" style="font-size:0.84rem;">
+            <div class="fr-footer-copy">
                 &copy; 2026 FoodRescue. Surplus food reservation &amp; cash pickup platform.
             </div>
         </div>

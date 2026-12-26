@@ -117,8 +117,10 @@
       enterBtn.addEventListener('click', dismissSplash);
     }
 
-    // Subtle cursor tilt & lift on fan cards
+    // Smooth hover lift, straighten, scale, and cursor tilt on all 7 fan cards
     if (stage && cards.length) {
+      const centerIdx = (cards.length - 1) / 2;
+
       cards.forEach((card) => {
         card.addEventListener('mouseenter', () => {
           card.classList.add('is-active');
@@ -130,23 +132,33 @@
           const y = (e.clientY - rect.top) / rect.height - 0.5;
           const tiltY = x * 14;
           const tiltX = -y * 12;
-          card.style.transform = `translateY(-22px) rotate(0deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(1.1)`;
+          card.style.transform = `translateY(-24px) rotate(0deg) rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg) scale(1.08)`;
         });
 
         card.addEventListener('mouseleave', () => {
           card.classList.remove('is-active');
           card.style.transform = '';
         });
+
+        card.addEventListener('focus', () => {
+          card.classList.add('is-active');
+          card.style.transform = 'translateY(-24px) rotate(0deg) scale(1.08)';
+        });
+
+        card.addEventListener('blur', () => {
+          card.classList.remove('is-active');
+          card.style.transform = '';
+        });
       });
 
-      // Gentle horizontal parallax across the whole stage
+      // Gentle horizontal parallax across the 7-card arc
       stage.addEventListener('mousemove', (e) => {
         const rect = stage.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / rect.width - 0.5;
         cards.forEach((card, idx) => {
           if (card.classList.contains('is-active')) return;
-          const depth = (idx - 2) * 5;
-          card.style.marginLeft = `${-22 + nx * depth * 0.4}px`;
+          const depth = (idx - centerIdx) * 4.5;
+          card.style.marginLeft = `${-20 + nx * depth * 0.45}px`;
         });
       });
 
@@ -155,14 +167,6 @@
           card.style.marginLeft = '';
         });
       });
-    }
-  }
-
-  function initMobileNav() {
-    const btn = document.getElementById('frMobileMenuBtn');
-    const nav = document.querySelector('.fr-navbar');
-    if (btn && nav) {
-      btn.addEventListener('click', () => nav.classList.toggle('mobile-open'));
     }
   }
 
@@ -326,9 +330,72 @@
     });
   }
 
+  function initUserAvatarMenu() {
+    const btn = document.getElementById('frAvatarBtn');
+    const wrap = btn ? btn.closest('.fr-avatar-wrap') : null;
+    if (!btn || !wrap) return;
+
+    function closeMenu() {
+      wrap.classList.remove('is-open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !wrap.classList.contains('is-open');
+      wrap.classList.toggle('is-open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!wrap.contains(e.target)) closeMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMenu();
+    });
+  }
+
+  function initScrollReveal() {
+    const targets = Array.from(document.querySelectorAll('.fr-reveal'));
+    if (!targets.length) return;
+
+    if (!('IntersectionObserver' in window)) {
+      targets.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const delay = Number(el.getAttribute('data-reveal-delay')) || 0;
+          window.setTimeout(() => {
+            el.classList.add('is-visible');
+          }, delay);
+          obs.unobserve(el);
+        });
+      },
+      { threshold: 0.14, rootMargin: '0px 0px -36px 0px' }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+  }
+
+  function initMobileNav() {
+    const btn = document.getElementById('frMobileMenuBtn');
+    const nav = document.querySelector('.fr-navbar');
+    if (btn && nav) {
+      btn.addEventListener('click', () => nav.classList.toggle('mobile-open'));
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initSplashOverlay();
+    initScrollReveal();
     initMobileNav();
+    initUserAvatarMenu();
     initCountdowns();
     initOtpSixBoxes();
     initRegisterRoleToggle();
@@ -337,3 +404,4 @@
     initImagePreview();
   });
 })(window, document);
+

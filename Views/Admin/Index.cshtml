@@ -103,7 +103,7 @@
         {
             foreach (var rpt in Model.PendingReports)
             {
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid rgba(245,158,11,0.45);background:var(--fr-amber-tint);border-radius:var(--fr-radius-md);margin-bottom:12px;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid rgba(201, 142, 43, 0.45);background:var(--fr-gold-tint);border-radius:var(--fr-radius-md);margin-bottom:12px;">
                     <div style="display:flex;align-items:center;gap:14px;">
                         <img src="@rpt.FoodListing.ImagePath" alt="@rpt.FoodListing.Title" style="width:58px;height:58px;border-radius:10px;object-fit:cover;" />
                         <div>
@@ -305,7 +305,7 @@
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EAE3D2' } },
+                            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(17, 60, 46, 0.1)' } },
                             x: { grid: { display: false } }
                         }
                     }
