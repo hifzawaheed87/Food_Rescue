@@ -5,7 +5,8 @@
 **FoodRescue** is a role-based ASP.NET Core MVC web app that connects local food businesses (shopkeepers) with budget-conscious customers in real time. Shopkeepers list surplus food at **40%–70% off** before it goes to waste; customers browse, filter, and reserve it in **Rs**; admins keep the whole marketplace honest from a hidden moderation portal.
 
 🔗 **Repository:** https://github.com/hifzawaheed87/Food_Rescue
-🔗 **Run locally at:** http://localhost:5050 (after setup — see [Getting Started](#-getting-started))
+
+🔗 **Run locally at:** http://localhost:5050 (after setup — see [Getting Started]
 
 ---
 
@@ -146,6 +147,19 @@ Then open **http://localhost:5050** in your browser. User Secrets are only loade
 
 ## 🗺️ Roadmap Ideas
 
+Things that could take this project further — a mix of small additions and bigger features for later semesters:
+
 - SMS-based OTP as a fallback to email
 - In-app notifications when a nearby favorite shop adds a new listing
 - Shopkeeper analytics (best-selling items, waste-reduction stats over time)
+- **Home delivery + live order tracking** — add a "Deliver to me" option alongside self-pickup, with a status timeline (`Order Placed → Picked Up by Rider → On the Way → Delivered`), similar to Foodpanda/Uber Eats
+- **Live rider location on a map** — using Google Maps/Leaflet + real-time location updates (via **SignalR**, .NET's built-in real-time messaging library) so a customer can watch their delivery move on a map
+- **QR-code pickup verification** — generate a QR code per reservation as an alternative/companion to the 4-digit OTP, scanned by the shopkeeper at handover
+- **Ratings & reviews** — let customers rate a shop/listing after pickup, and surface an average rating on listings so trustworthy shops stand out
+- **Online payments** — integrate a local payment gateway (JazzCash/EasyPaisa) so customers can pay in-app instead of cash-on-pickup
+- **Real-time notifications** — push a toast/alert (via SignalR) the moment a reservation is confirmed, cancelled, or about to expire, instead of requiring a page refresh
+- **Distance-based sorting** — use the customer's location (via the browser's Geolocation API) to show the nearest surplus listings first
+- **Loyalty/rewards points** — reward frequent customers with points redeemable for extra discounts, to encourage repeat use
+- **Admin impact reports** — exportable PDF/CSV summaries (e.g., total meals rescued, estimated waste prevented in kg, revenue per shop) for monthly reporting
+- **Urdu/English language toggle** — localize the UI so it's usable by a wider, non-English-comfortable audience
+- **In-app chat** — a simple customer↔shopkeeper chat thread per reservation for pickup coordination or questions
