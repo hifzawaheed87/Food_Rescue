@@ -4,6 +4,9 @@
 
 **FoodRescue** is a role-based ASP.NET Core MVC web app that connects local food businesses (shopkeepers) with budget-conscious customers in real time. Shopkeepers list surplus food at **40%–70% off** before it goes to waste; customers browse, filter, and reserve it in **Rs**; admins keep the whole marketplace honest from a hidden moderation portal.
 
+🔗 **Repository:** https://github.com/hifzawaheed87/Food_Rescue
+🔗 **Run locally at:** http://localhost:5050 (after setup — see [Getting Started](#-getting-started))
+
 ---
 
 ## 🎯 The Problem
@@ -29,7 +32,7 @@ A unified, role-based platform with three dashboards running on a shared databas
 |---|---|
 | 🛍️ **Customer** | Browse discounted local listings with live **Rs** pricing & discount badges, filter by category/dietary tags, search, reserve items, view/cancel reservations, and report suspicious listings |
 | 🏪 **Shopkeeper** | Create/edit/delete listings with images, set original vs. discounted price, quantity, and pickup deadline, track incoming reservations, and confirm pickup via OTP |
-| 🛡️ **Admin** | Platform analytics (growth charts, category breakdown), search/filter users by role, suspend/reactivate accounts, review and resolve reported listings, remove invalid listings — all from a hidden, separately authenticated portal route |
+| 🛡️ **Admin** | Platform analytics (growth charts, category breakdown), search/filter users by role, suspend/reactivate accounts, review and resolve reported listings, remove invalid listings — all from a separate, non-public admin portal with its own login (URL intentionally not published in this README — shared privately) |
 
 ---
 
@@ -42,6 +45,8 @@ Beyond just "listing food cheaper," the backend is built to close real-world gap
 - **Fake, mispriced, or abusive listings slipping through** → A DB-level trigger rejects any listing where the discounted price isn't strictly lower than the original price (or the pickup deadline is already in the past), while customers can flag a live listing with a reason, which lands directly in the Admin's **pending reports** queue for review, approval, or removal.
 - **Stale listings nobody cleans up** → An automated **expiry service** periodically sweeps the database, marking past-deadline listings `Expired` and pending reservations `Expired`, and restores any unclaimed stock automatically — so the storefront never shows food that's no longer actually available.
 - **Fake sign-ups / email spoofing** → Every new account must verify a **6-digit, cryptographically generated email OTP** (sent via Gmail SMTP) before it can be used, with previous unused codes auto-invalidated so there's never more than one valid code per user at a time.
+- **Passwords stored in plain text** → Account passwords are never saved as-is in the database — ASP.NET Core Identity hashes (and salts) every password before it's persisted, so even direct database access never reveals a user's actual password.
+- **Secrets accidentally leaking into source control** → SMTP credentials and the seeded admin password are never hardcoded in `appsettings.json`. They're injected at runtime via **.NET User Secrets** in development (see [Local Setup](#-local-setup--secrets) below), so they never end up in Git history.
 - **Admin flying blind** → A dashboard surfaces total users, active shops, total meals rescued, and pending-reports count at a glance, plus a monthly "meals rescued" growth chart and a category-distribution breakdown — so platform health is visible, not guessed at.
 - **No separation between public users and platform moderators** → The Admin portal lives on its own hidden route with its own login, completely separate from the customer/shopkeeper sign-in flow.
 
@@ -107,14 +112,35 @@ Food_Rescue/
 
 ## 🚀 Getting Started
 
+**Repository:** https://github.com/hifzawaheed87/Food_Rescue
+
 ```bash
-git clone <https://github.com/hifzawaheed87/Food_Rescue>
+git clone https://github.com/hifzawaheed87/Food_Rescue.git
 cd Food_Rescue
 dotnet restore
-dotnet run
 ```
 
-Configure your Gmail SMTP sender in `appsettings.Development.json` under the `SmtpSettings` section to enable OTP emails.
+### 🔐 Local Setup & Secrets
+
+This project **never** stores real credentials inside `appsettings.json` — they're kept out of Git entirely using [.NET User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets). Before running the app for the first time, set these locally:
+
+```bash
+dotnet user-secrets init
+dotnet user-secrets set "SmtpSettings:SenderEmail" "your-gmail-address@gmail.com"
+dotnet user-secrets set "SmtpSettings:AppPassword" "your-gmail-app-password"
+dotnet user-secrets set "AdminSeed:Email" "your-admin-email@gmail.com"
+dotnet user-secrets set "AdminSeed:Password" "your-strong-admin-password"
+```
+
+> `AppPassword` here is a Gmail **App Password** (generated from Google Account → Security → App Passwords with 2-Step Verification on) — not your actual Gmail login password.
+
+### ▶️ Run the project
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development dotnet run --urls="http://localhost:5050"
+```
+
+Then open **http://localhost:5050** in your browser. User Secrets are only loaded when `ASPNETCORE_ENVIRONMENT=Development` is set, so always run with that flag locally.
 
 ---
 
